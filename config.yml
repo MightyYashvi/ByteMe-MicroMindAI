@@ -1,0 +1,41 @@
+themes:
+  inflation:
+    - inflation
+    - cpi
+    - ppi
+    - prices
+    - core inflation
+  interest_rates:
+    - rate hike
+    - rate cut
+    - fed
+    - ecb
+    - boe
+    - interest rates
+  geopolitics:
+    - war
+    - sanctions
+    - conflict
+    - military
+    - tensions
+  energy:
+    - oil
+    - gas
+    - opec
+    - crude
+  growth:
+    - gdp
+    - recession
+    - slowdown
+    - growth
+  supply_chain:
+    - shipping
+    - logistics
+    - ports
+    - freight
+  currency:
+    - usd
+    - dollar
+    - yen
+    - euro
+    - fx

@@ -1,52 +1,14 @@
 [
   {
-    "headline": "US CPI rises more than expected",
-    "summary": "Markets reprice rate cut expectations",
-    "timestamp": "2026-03-07T09:00:00"
+    "headline": "US inflation unexpectedly cools in February",
+    "summary": "The consumer price index (CPI) rose 0.2% in February, below the consensus forecast of 0.4%. Core CPI, which excludes food and energy, also came in lower than expected. The data suggests that inflationary pressures may be easing, which could give the Federal Reserve more flexibility on interest rates."
   },
   {
-    "headline": "Oil surges as Middle East conflict escalates",
-    "summary": "Airlines and logistics stocks face pressure",
-    "timestamp": "2026-03-08T11:00:00"
+    "headline": "OPEC+ announces surprise oil production cut",
+    "summary": "OPEC and its allies announced a surprise production cut of 1.2 million barrels per day, sending oil prices soaring. The move is aimed at stabilizing the market amid concerns of a global economic slowdown, but it could also fuel inflationary pressures."
   },
   {
-    "headline": "ECB signals rate cuts later this year",
-    "summary": "European bond yields fall",
-    "timestamp": "2026-03-06T08:00:00"
-  },
-  {
-    "headline": "China manufacturing contracts again",
-    "summary": "Concerns about global slowdown grow",
-    "timestamp": "2026-03-05T07:00:00"
-  },
-  {
-    "headline": "Fed officials warn inflation still elevated",
-    "summary": "Markets adjust expectations",
-    "timestamp": "2026-03-08T12:00:00"
-  },
-  {
-    "headline": "Global shipping disruptions intensify in Red Sea",
-    "summary": "Supply chain concerns rise for European manufacturers",
-    "timestamp": "2026-03-08T10:30:00"
-  },
-  {
-    "headline": "OPEC signals possible oil production cuts",
-    "summary": "Energy markets react to tightening supply outlook",
-    "timestamp": "2026-03-07T13:45:00"
-  },
-  {
-    "headline": "US job growth slows sharply in latest report",
-    "summary": "Investors debate whether recession risks are rising",
-    "timestamp": "2026-03-07T16:20:00"
-  },
-  {
-    "headline": "Bank of Japan keeps ultra-loose monetary policy",
-    "summary": "Yen weakens against the dollar",
-    "timestamp": "2026-03-06T11:15:00"
-  },
-  {
-    "headline": "China announces stimulus package for property sector",
-    "summary": "Asian markets rally on hopes of economic stabilization",
-    "timestamp": "2026-03-08T09:10:00"
+    "headline": "China's economy shows signs of slowing",
+    "summary": "Recent data from China shows that industrial production and retail sales growth have both slowed in recent months. The slowdown is attributed to a combination of factors, including the country's zero-COVID policy and a slump in the property market. The slowdown in China could have significant implications for the global economy."
   }
 ]

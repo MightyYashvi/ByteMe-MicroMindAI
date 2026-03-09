@@ -1,14 +1,38 @@
-THEMES = {
-    "inflation": ["inflation", "cpi", "ppi", "prices", "core inflation"],
-    "interest_rates": ["rate hike", "rate cut", "fed", "ecb", "boe", "interest rates"],
-    "geopolitics": ["war", "sanctions", "conflict", "military", "tensions"],
-    "energy": ["oil", "gas", "opec", "crude"],
-    "growth": ["gdp", "recession", "slowdown", "growth"],
-    "supply_chain": ["shipping", "logistics", "ports", "freight"],
-    "currency": ["usd", "dollar", "yen", "euro", "fx"]
-}
+from transformers import pipeline
+import yaml
+
+def load_config():
+    with open('config.yml', 'r') as f:
+        return yaml.safe_load(f)
+
+CONFIG = load_config()
+THEMES = CONFIG.get('themes', {})
+
+# Zero-shot classification model
+classifier = pipeline("zero-shot-classification", model="facebook/bart-large-mnli")
+
+def classify_theme_zero_shot(text: str):
+    """
+    Classifies the theme of the text using a zero-shot classification model.
+    """
+    candidate_labels = list(THEMES.keys())
+    result = classifier(text, candidate_labels)
+    return result['labels'][0]
 
 def classify_theme(text: str):
+    """
+    Classifies the theme of the text using a combination of zero-shot classification and keyword matching.
+    """
+    try:
+        # First, try to classify using the zero-shot model
+        theme = classify_theme_zero_shot(text)
+        if theme:
+            return theme
+    except Exception:
+        # If the zero-shot model fails, fall back to the keyword-based approach
+        pass
+
+    # Fallback to keyword-based classification
     text = text.lower()
     scores = {}
 
