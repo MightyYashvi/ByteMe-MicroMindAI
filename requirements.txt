@@ -8,3 +8,6 @@ PyYAML
 google-genai
 streamlit
 requests
+geopy
+folium
+streamlit-folium

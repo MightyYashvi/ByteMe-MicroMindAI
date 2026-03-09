@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from models import NewsInput, ScoreResponse
+from models import NewsInput, ScoreResponse, MacroEvent, RiskImplication
 from theme_classifier import classify_theme
 from scoring_engine import (
     compute_heat_index,
@@ -11,7 +11,7 @@ from scoring_engine import (
 from sentiment_analyzer import SentimentAnalyzer
 from database import create_table, insert_article
 import json
-from nlp_engine import generate_agent_debate
+from nlp_engine import generate_agent_debate, AgentDebate
 import random
 from typing import List
 import yaml
@@ -52,7 +52,8 @@ def score_news(item: NewsInput):
         "disruption_score": disruption,
         "alert_level": alert,
         "risk_implications": risks,
-        "sentiment": sentiment
+        "sentiment": sentiment,
+        "global_macro_events": debate.global_macro_events
     }
 
 @app.get("/api/analyze-latest-news")
@@ -60,46 +61,78 @@ def analyze_latest_news():
     with open("mock_data.json", "r") as f:
         data = json.load(f)
     
-    latest_news = random.choice(data)
-    headline = latest_news["headline"]
-    summary = latest_news["summary"]
-    text = headline + " " + summary
+    results = []
+    for news in data:
+        headline = news["headline"]
+        summary = news["summary"]
+        text = headline + " " + summary
 
-    theme = classify_theme(text)
-    sentiment = sentiment_analyzer.analyze_sentiment(text)
+        theme = classify_theme(text)
+        sentiment = sentiment_analyzer.analyze_sentiment(text)
+        
+        insert_article(headline, summary, theme)
+
+        heat = compute_heat_index(theme)
+        disruption = disruption_score(text, sentiment)
+        direction = detect_macro_direction(text)
+        alert = alert_level(heat, disruption)
+
+        results.append({
+            "headline": headline,
+            "summary": summary,
+            "theme": theme,
+            "metrics": {
+                "heat_index": heat,
+                "disruption_score": disruption,
+                "alert_level": alert,
+            },
+            "sentiment": sentiment,
+            "direction": direction
+        })
+
+    # Sort results by alert level priority and disruption score
+    # priority order: critical > priority > hot > warm > normal
+    alert_priority = {"critical": 0, "priority": 1, "hot": 2, "warm": 3, "normal": 4}
+    results.sort(key=lambda x: (alert_priority.get(x["metrics"]["alert_level"], 5), -x["metrics"]["disruption_score"]))
+
+    return results
+
+@app.post("/api/analyze-story")
+def analyze_story(news: NewsInput):
+    headline = news.headline
+    summary = news.summary
     
-    insert_article(headline, summary, theme)
-
-    heat = compute_heat_index(theme)
-    disruption = disruption_score(text, sentiment)
-    direction = detect_macro_direction(text)
-    alert = alert_level(heat, disruption)
-
     debate = generate_agent_debate(headline, summary)
 
     # Mock domino_chain for now
     domino_chain = ["CPI Beats", "Fed Holds", "USD Strengthens", "EM FX Drops"]
 
-    bull_argument = next((arg.argument for arg in debate.debate if arg.agent_name == "Bull"), "N/A")
-    bear_argument = next((arg.argument for arg in debate.debate if arg.agent_name == "Bear"), "N/A")
-    risk_implications = next((arg.argument for arg in debate.debate if arg.agent_name == "Risk Manager"), [])
+    bull_argument = "N/A"
+    bear_argument = "N/A"
+    risk_implications = []
+
+    for arg in debate.debate:
+        name_lower = arg.agent_name.lower()
+        if "bull" in name_lower:
+            bull_argument = arg.argument
+        elif "bear" in name_lower:
+            bear_argument = arg.argument
+        elif "risk" in name_lower:
+            risk_implications = arg.argument
+
+    if bull_argument == "N/A" and bear_argument == "N/A":
+        str_args = [arg.argument for arg in debate.debate if isinstance(arg.argument, str)]
+        if len(str_args) >= 1: bull_argument = str_args[0]
+        if len(str_args) >= 2: bear_argument = str_args[1]
 
     return {
-        "event_text": headline,
-        "summary": summary,
-        "theme": theme,
-        "metrics": {
-            "heat_index": heat,
-            "disruption_score": disruption,
-            "alert_level": alert,
-        },
         "debate_room": {
             "bull_argument": bull_argument,
             "bear_argument": bear_argument,
             "risk_implications": risk_implications,
         },
         "domino_chain": domino_chain,
-        "sentiment": sentiment
+        "global_macro_events": debate.global_macro_events
     }
 
 @app.get("/themes")

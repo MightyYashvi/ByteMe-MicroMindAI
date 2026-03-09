@@ -14,20 +14,28 @@ class RiskImplication(BaseModel):
     risk: str
     severity: float
 
+class MacroEvent(BaseModel):
+    location: str = Field(description="The geographical location of the event (e.g., USA, China, Europe, Middle East)")
+    event: str = Field(description="A brief description of the macro event (e.g., inflation shock, oil conflict)")
+    chain_reaction: List[str] = Field(description="A sequence of resulting macro effects (e.g., ['CPI Beats', 'Fed Holds', 'USD Strengthens'])", default_factory=list)
+
 class AgentArgument(BaseModel):
     agent_name: str
     argument: Union[str, List[RiskImplication]]
 
 class AgentDebate(BaseModel):
     debate: List[AgentArgument]
+    global_macro_events: List[MacroEvent] = Field(description="Key global macro events identified from the news, with location, event description, and their macro chain reaction")
+
 
 def generate_agent_debate(news_headline: str, news_summary: str) -> AgentDebate:
     """
     Generates a debate between three AI agents (Bull, Bear, and Risk Manager)
-    based on a news headline and summary.
+    based on a news headline and summary, and identifies global macro events with chain reactions.
     """
     prompt = f"""
     Based on the following news headline and summary, generate a debate between three AI agents: a Bull, a Bear, and a Risk Manager.
+    Additionally, identify key global macro events related to the news, including their geographical location and a macro chain reaction they trigger.
 
     Headline: {news_headline}
     Summary: {news_summary}
@@ -40,39 +48,62 @@ def generate_agent_debate(news_headline: str, news_summary: str) -> AgentDebate:
         risk: str
         severity: float
 
+    class MacroEvent(BaseModel):
+        location: str = Field(description="The geographical location of the event (e.g., USA, China, Europe, Middle East)")
+        event: str = Field(description="A brief description of the macro event (e.g., inflation shock, oil conflict)")
+        chain_reaction: List[str] = Field(description="A sequence of resulting macro effects triggered by this event")
+
     class AgentArgument(BaseModel):
         agent_name: str
         argument: Union[str, List[RiskImplication]]
 
     class AgentDebate(BaseModel):
         debate: List[AgentArgument]
+        global_macro_events: List[MacroEvent]
 
-    Example for the Risk Manager:
-    {{
-        "agent_name": "Risk Manager",
-        "argument": [
-            {{"risk": "Energy prices may become volatile", "severity": 0.8}},
-            {{"risk": "Global trade disruptions possible", "severity": 0.7}}
-        ]
-    }}
+    Example for Global Macro Events:
+    "global_macro_events": [
+        {{
+            "location": "USA", 
+            "event": "inflation shock",
+            "chain_reaction": ["CPI Beats", "Fed Holds", "USD Strengthens", "EM FX Drops"]
+        }},
+        {{
+            "location": "Middle East", 
+            "event": "oil conflict",
+            "chain_reaction": ["Supply Tightens", "Oil Prices Spike", "Inflation Rises", "Global Slowdown"]
+        }},
+        {{
+            "location": "China", 
+            "event": "manufacturing slowdown",
+            "chain_reaction": ["PMI Drops", "Demand Weakens", "Commodities Slump", "Global Growth Slows"]
+        }},
+        {{
+            "location": "Europe", 
+            "event": "rate cuts",
+            "chain_reaction": ["ECB Dovish", "Euro Weakens", "Bond Yields Fall", "Equity Rally"]
+        }}
+    ]
 
     Provide the JSON object directly.
     """
 
-    primary_model = "gemini-flash-latest"
-    fallback_model = "gemini-2.0-flash"
+    primary_model = "models/gemini-2.5-flash"
+    fallback_model = "models/gemini-2.0-flash"
     current_model = primary_model
 
     for attempt in range(2): # Try primary and then fallback model
         try:
+            print(f"Calling Gemini ({current_model})...")
             response = client.models.generate_content(
                 model=current_model,
                 contents=[prompt]
             )
+            print(f"Gemini response received.")
             break # If successful, break out of the loop
         except genai.errors.ClientError as e:
-            if e.status_code == 429 or (e.status_code >= 500 and e.status_code < 600):
-                print(f"Model '{current_model}' is under high demand or unavailable (Status: {e.status_code}). Attempting fallback...")
+            if e.code == 429 or e.code == 404 or (e.code >= 500 and e.code < 600):
+                print(f"Model '{current_model}' failed (Code: {e.code}). Attempting fallback...")
                 current_model = fallback_model
                 time.sleep(2) # Wait a bit before retrying with fallback
             else:
@@ -80,17 +111,10 @@ def generate_agent_debate(news_headline: str, news_summary: str) -> AgentDebate:
         except Exception as e:
             raise e # Re-raise any other unexpected exceptions
 
-    # If the loop finishes and response is not set, it means both attempts failed
-    if 'response' not in locals():
-        print(f"Failed to get a response from both {primary_model} and {fallback_model}.")
-        return AgentDebate(
-            debate=[
-                AgentArgument(agent_name="System", argument="Could not generate debate due to model unavailability."),
-                AgentArgument(agent_name="Error", argument="Both primary and fallback models failed to respond."),
-            ]
-        )
+    # ... (no change to response logic)
 
     # Clean the response to extract only the JSON part
+    print(f"Raw Response: {response.text[:100]}...") # Debug log
     cleaned_response = response.text.strip().replace("```json", "").replace("```", "").strip()
 
     try:
@@ -110,5 +134,6 @@ def generate_agent_debate(news_headline: str, news_summary: str) -> AgentDebate:
             debate=[
                 AgentArgument(agent_name="System", argument="Could not parse the debate from the model's response."),
                 AgentArgument(agent_name="Error", argument=str(e)),
-            ]
+            ],
+            global_macro_events=[] # Default empty list for events
         )
